@@ -13,14 +13,16 @@ import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import org.w3c.dom.events.MouseEvent;
 
+import com.reg.register.dao.UserDAO;
+import com.reg.register.dao.impl.UserDAOImpl;
+
 import java.io.IOException;
 import java.net.URL;
-import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.ResourceBundle;
 
 public class AdminController implements Initializable {
-    ConnectDB connectDB = new ConnectDB();
+    private UserDAO userDAO = new UserDAOImpl();
     FXMLLoader loader;
     Scene scene;
     Stage stage = new Stage();
@@ -61,8 +63,13 @@ public class AdminController implements Initializable {
     public void setAdmin(User user){
         this.admin = user;
         AdminLabel.setText("Admin ID : " +  this.admin.getStu_id() + "\t Name : " + this.admin.getFirstname() + " " + this.admin.getLastname());
-        listM = connectDB.getDataUser();
-        tableView.setItems(listM);   }
+        try {
+            listM = userDAO.findAll();
+            tableView.setItems(listM);
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
     @Override
     public void initialize(URL url, ResourceBundle resourceBundle) {
         stu_id.setCellValueFactory(new PropertyValueFactory<>("stu_id"));
@@ -130,13 +137,9 @@ public class AdminController implements Initializable {
 
         confirmationAlert.showAndWait().ifPresent(response -> {
             if (response == okButton) {
-                String deleteQuery = "DELETE FROM user WHERE student_id = ?";
-                var stm = connectDB.getConnection();
                 try {
-                    PreparedStatement preparedStatement = stm.prepareStatement(deleteQuery);
-                    preparedStatement.setString(1,name);
-                    preparedStatement.executeUpdate();
-                    listM = connectDB.getDataUser();
+                    userDAO.delete(name);
+                    listM = userDAO.findAll();
                     tableView.setItems(listM);
                 } catch (SQLException e) {
                     e.printStackTrace();

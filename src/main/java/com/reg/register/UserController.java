@@ -13,8 +13,14 @@ import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import org.w3c.dom.events.MouseEvent;
 
+import com.reg.register.dao.CourseDAO;
+import com.reg.register.dao.EnrollDAO;
+import com.reg.register.dao.impl.CourseDAOImpl;
+import com.reg.register.dao.impl.EnrollDAOImpl;
+
 import java.io.IOException;
 import java.net.URL;
+import java.sql.SQLException;
 import java.util.ResourceBundle;
 
 public class UserController implements Initializable {
@@ -25,6 +31,10 @@ public class UserController implements Initializable {
     private ObservableList<Course> courses;
     private ObservableList<Course> courses2 = FXCollections.observableArrayList();
     private ObservableList<Enroll> enrolls;
+    
+    private CourseDAO courseDAO = new CourseDAOImpl();
+    private EnrollDAO enrollDAO = new EnrollDAOImpl();
+    
     @FXML
     private Label searchlabel;
     @FXML
@@ -57,7 +67,6 @@ public class UserController implements Initializable {
     Button next02;
     Integer index;
     private User user;
-    ConnectDB connectDB = new ConnectDB();
     public void setDate(User user){
         this.user = user;
         Student_s.setText("Student-ID : " + this.user.getStu_id() +  "\t FirstName : " + this.user.getFirstname() + "\t LastName : " + this.user.getLastname());
@@ -113,8 +122,12 @@ public class UserController implements Initializable {
         stage2.close();
     }
     private void connectData(){
-        courses = connectDB.getDataCourse();
-        enrolls = connectDB.getDataEnrolls();
+        try {
+            courses = courseDAO.findAll();
+            enrolls = enrollDAO.findAll();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
     }
     @FXML
     protected void setButtonSearch(ActionEvent actionEvent){

@@ -8,17 +8,24 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.stage.Stage;
+import org.mindrot.jbcrypt.BCrypt;
+
+import com.reg.register.dao.DepartmentDAO;
+import com.reg.register.dao.UserDAO;
+import com.reg.register.dao.impl.DepartmentDAOImpl;
+import com.reg.register.dao.impl.UserDAOImpl;
 
 import java.io.IOException;
-import java.sql.PreparedStatement;
 import java.sql.SQLException;
 
 public class EditController {
-    ConnectDB connectDB = new ConnectDB();
+    private UserDAO userDAO = new UserDAOImpl();
+    private DepartmentDAO departmentDAO = new DepartmentDAOImpl();
+    
     FXMLLoader loader;
     Scene scene;
     Stage stage = new Stage();
-    private ObservableList<String> department = connectDB.getDataDepartments();
+    private ObservableList<String> department = FXCollections.observableArrayList();
     private ObservableList<String> gender = FXCollections.observableArrayList();
     private ObservableList<String> role = FXCollections.observableArrayList();
     private User admin, user;
@@ -50,26 +57,30 @@ public class EditController {
 
         confirmationAlert.showAndWait().ifPresent(response -> {
             if (response == okButton) {
-                String Query = "UPDATE user SET student_id = ?,firstname = ?, lastname = ?, password = ?, gender = ?, address = ?, phone = ?, department = ?, role = ?  WHERE student_id = ?";
-                var stm = connectDB.getConnection();
                 try {
-                    PreparedStatement statement = stm.prepareStatement(Query);
-                    statement.setString(1, student_ID.getText());
-                    statement.setString(2, firstname.getText());
-                    statement.setString(3, lastname.getText());
-                    statement.setString(4, password.getText());
-                    statement.setString(5, s_gender);
-                    statement.setString(6, address.getText());
-                    statement.setString(7, phone.getText());
-                    statement.setString(8, s_departments);
-                    statement.setString(9, s_role);
-                    statement.setString(10, student_ID.getText());
-                    statement.executeUpdate();
+                    String passToStore = password.getText();
+                    // Hash only if it changed AND doesn't look like a BCrypt hash
+                    if (!passToStore.equals(user.getPassword()) || !passToStore.startsWith("$2a$")) {
+                        passToStore = BCrypt.hashpw(passToStore, BCrypt.gensalt());
+                    }
+
+                    User updatedUser = new User(
+                        user.getID(),
+                        student_ID.getText(),
+                        firstname.getText(),
+                        lastname.getText(),
+                        passToStore,
+                        s_gender != null ? s_gender : user.getGender(),
+                        address.getText(),
+                        phone.getText(),
+                        s_departments != null ? s_departments : user.getDepartment(),
+                        s_role != null ? s_role : user.getRole()
+                    );
+
+                    userDAO.update(updatedUser);
                     onBackButton(actionEvent);
-                } catch (SQLException e) {
+                } catch (SQLException | IOException e) {
                     e.printStackTrace();
-                } catch (IOException e) {
-                    throw new RuntimeException(e);
                 }
             }
         });
@@ -84,7 +95,14 @@ public class EditController {
         role.add("Admin");
         role.add("student");
         genderCombo.setItems(gender);
-        departmentsCombo.setItems(department);
+        
+        try {
+            department = departmentDAO.findAllNames();
+            departmentsCombo.setItems(department);
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        
         roleCombo.setItems(role);
     }
     @FXML

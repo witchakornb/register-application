@@ -2,11 +2,11 @@ package com.reg.register;
 
 import javafx.beans.property.SimpleStringProperty;
 
-public class department {
+public class Department {
     private SimpleStringProperty id;
     private SimpleStringProperty name;
 
-    public department(String id, String name) {
+    public Department(String id, String name) {
         this.id = new SimpleStringProperty(id);
         this.name = new SimpleStringProperty(name);
     }

@@ -1,17 +1,22 @@
 package com.reg.register;
 
 import javafx.collections.FXCollections;
-import javafx.collections.*;
+import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.stage.Stage;
+import org.mindrot.jbcrypt.BCrypt;
 
 import java.io.IOException;
+import java.sql.SQLException;
 
-public class Controller{
+import com.reg.register.dao.UserDAO;
+import com.reg.register.dao.impl.UserDAOImpl;
+
+public class Controller {
     @FXML
     private Label welcomeText;
     @FXML
@@ -25,53 +30,68 @@ public class Controller{
     FXMLLoader loader;
     Scene scene;
     Stage stage = new Stage();
+    
+    private UserDAO userDAO = new UserDAOImpl();
 
-    ObservableList<User> listM = FXCollections.observableArrayList();
     @FXML
-    protected void onHelloButtonClick() {
-        welcomeText.setText("Welcome to JavaFX Application!");
-    }
-    @FXML
-    private void cancel(ActionEvent actionEvent){
+    private void cancel(ActionEvent actionEvent) {
         Stage stage = (Stage) cancel.getScene().getWindow();
         stage.close();
     }
+
     @FXML
-    private void setSubmit(ActionEvent actionEvent) throws IOException{
-        boolean c = true;
-        ConnectDB connectDB = new ConnectDB();
-        var user = connectDB.getDataUser();
-        var dataCourse = connectDB.getDataCourse();
-        for (var e:
-             user) {
-            if (username.getText().equals(e.getStu_id()) && password.getText().equals(e.getPassword())){
-                c = false;
-                if (e.getRole().equals("Admin")){
-                    loader = new FXMLLoader(getClass().getResource("table-view.fxml"));
-                    scene = new Scene(loader.load(), 1280, 720);
+    private void setSubmit(ActionEvent actionEvent) throws IOException {
+        String user_id = username.getText();
+        String pass = password.getText();
+
+        if (user_id.isEmpty() || pass.isEmpty()) {
+            welcomeText.setText("Please enter username and password");
+            return;
+        }
+
+        try {
+            User loggedInUser = userDAO.findByStudentId(user_id);
+
+            if (loggedInUser != null) {
+                String hashedPassword = loggedInUser.getPassword();
+
+                // Check if password matches (BCrypt)
+                boolean passwordMatch = false;
+                try {
+                    passwordMatch = BCrypt.checkpw(pass, hashedPassword);
+                } catch (Exception e) {
+                    // Fallback for plain text if migration is not yet done
+                    passwordMatch = pass.equals(hashedPassword);
+                }
+
+                if (passwordMatch) {
+                    if (loggedInUser.getRole().equalsIgnoreCase("Admin")) {
+                        loader = new FXMLLoader(getClass().getResource("table-view.fxml"));
+                        scene = new Scene(loader.load(), 1280, 720);
+                        AdminController adminController = loader.getController();
+                        adminController.setAdmin(loggedInUser);
+                    } else {
+                        loader = new FXMLLoader(getClass().getResource("Home_user.fxml"));
+                        scene = new Scene(loader.load(), 1280, 720);
+                        HomeController homeController = loader.getController();
+                        homeController.setDate(loggedInUser);
+                    }
+
                     stage.setTitle("register application");
                     stage.setScene(scene);
                     stage.show();
-                    AdminController adminController = loader.getController();
-//                    adminController.setData(user);
-                    adminController.setAdmin(e);
-                }else {
-                    loader = new FXMLLoader(getClass().getResource("Home_user.fxml"));
-                    scene = new Scene(loader.load(), 1280, 720);
-                    stage.setTitle("register application");
-                    stage.setScene(scene);
-                    stage.show();
-                    HomeController homeController = loader.getController();
-                    homeController.setDate(e);
-//                    userConntroller.setDataCourses(dataCourse);
+
+                    Stage currentStage = (Stage) submit.getScene().getWindow();
+                    currentStage.close();
+                    return;
                 }
             }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            welcomeText.setText("Database error occurred");
+            return;
         }
-        if (c){
-            welcomeText.setText("invalid username or password");
-        }else {
-            Stage stage2 = (Stage) submit.getScene().getWindow();
-            stage2.close();
-        }
+
+        welcomeText.setText("invalid username or password");
     }
 }

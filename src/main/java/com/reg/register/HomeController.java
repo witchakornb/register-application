@@ -105,9 +105,9 @@ public class HomeController implements Initializable {
         stage.setTitle("register application");
         stage.setScene(scene);
         stage.show();
-        ViewContronlloer viewContronlloer = loader.getController();
-        viewContronlloer.setUser(user);
-        viewContronlloer.setC_ID(ID_Course.getCellData(index).toString());
+        ViewController viewController = loader.getController();
+        viewController.setUser(user);
+        viewController.setC_ID(ID_Course.getCellData(index).toString());
         Stage stage2 = (Stage) view.getScene().getWindow();
         stage2.close();
     }

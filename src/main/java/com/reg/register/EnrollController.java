@@ -14,6 +14,9 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 
+import com.reg.register.dao.EnrollDAO;
+import com.reg.register.dao.impl.EnrollDAOImpl;
+
 import java.io.IOException;
 import java.net.URL;
 import java.sql.SQLException;
@@ -21,7 +24,7 @@ import java.util.ResourceBundle;
 
 public class EnrollController implements Initializable {
     FXMLLoader loader;
-    ConnectDB connectDB = new ConnectDB();
+    private EnrollDAO enrollDAO = new EnrollDAOImpl();
     Scene scene;
     Stage stage = new Stage();
     private ObservableList<Course> courses2 = FXCollections.observableArrayList();
@@ -64,25 +67,15 @@ public class EnrollController implements Initializable {
         table_course.setItems(courses2);
     }
     @FXML
-    private void setSubmit(){
-        if (courses2 != null){
-            var stmt = connectDB.getStm();
+    private void setSubmit() {
+        if (courses2 != null && user != null) {
             try {
-                for (var e:
-                        courses2) {
-                    String sql = "INSERT INTO enroll (student_ID, course_ID) VALUES ('" + user.getStu_id() + "', '" + e.getId_course() +"')";
-                    stmt.executeUpdate(sql);
-                    setCancel();
+                for (var e : courses2) {
+                    enrollDAO.insert(user.getStu_id(), e.getId_course());
                 }
-            }catch (SQLException e) {
-                e.printStackTrace();} finally {
-                try {
-                    if (stmt != null) {
-                        stmt.close();
-                    }
-                } catch (SQLException e) {
-                    e.printStackTrace();
-                }
+                setCancel();
+            } catch (SQLException e) {
+                e.printStackTrace();
             }
         }
     }

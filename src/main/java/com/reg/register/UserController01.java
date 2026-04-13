@@ -12,8 +12,14 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.Stage;
 
+import com.reg.register.dao.CourseDAO;
+import com.reg.register.dao.EnrollDAO;
+import com.reg.register.dao.impl.CourseDAOImpl;
+import com.reg.register.dao.impl.EnrollDAOImpl;
+
 import java.io.IOException;
 import java.net.URL;
+import java.sql.SQLException;
 import java.util.ResourceBundle;
 
 public class UserController01 implements Initializable {
@@ -23,6 +29,10 @@ public class UserController01 implements Initializable {
     private ObservableList<Course> courses;
     private ObservableList<Course> courses2;
     private ObservableList<Enroll> enrolls;
+    
+    private CourseDAO courseDAO = new CourseDAOImpl();
+    private EnrollDAO enrollDAO = new EnrollDAOImpl();
+    
     @FXML
     private TableColumn<Course, String> ID_Course = new TableColumn<>();
     @FXML
@@ -45,7 +55,6 @@ public class UserController01 implements Initializable {
     Button add;
     private User user;
     private Integer index;
-    ConnectDB connectDB = new ConnectDB();
 
     public void setDate(User user){
         this.user = user;
@@ -56,9 +65,13 @@ public class UserController01 implements Initializable {
         this.courses2 = courses;
     }
     private void connectData(){
-        courses = connectDB.getDataCourse();
-        enrolls = connectDB.getDataEnrolls();
-        table_course.setItems(courses);
+        try {
+            courses = courseDAO.findAll();
+            enrolls = enrollDAO.findAll();
+            table_course.setItems(courses);
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
     }
     @Override
     public void initialize(URL url, ResourceBundle resourceBundle) {
@@ -81,9 +94,12 @@ public class UserController01 implements Initializable {
         stage2.close();
     }
     public void setTable(){
-        ConnectDB connectDB = new ConnectDB();
-        this.courses = connectDB.getDataCourse();
-        table_course.setItems(this.courses);
+        try {
+            this.courses = courseDAO.findAll();
+            table_course.setItems(this.courses);
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
     }
     @FXML
     private void setAdd() throws IOException {

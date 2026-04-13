@@ -1,0 +1,58 @@
+
+services:
+  mariadb:
+    image: mariadb:11.0
+    container_name: register-app-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${DB_NAME:-reg-system}
+      MYSQL_USER: ${DB_USER:-reguser}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-regpassword}
+      MYSQL_CHARSET: utf8mb4
+      MYSQL_COLLATION: utf8mb4_unicode_ci
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    volumes:
+      - ./src/main/database/database.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      - mariadb_data:/var/lib/mysql
+    networks:
+      - register-network
+    healthcheck:
+      test: ["CMD", "mariadb", "-ureguser", "-pregpassword", "-e", "SELECT 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  app:
+    build: .
+    container_name: register-app
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      - DB_HOST=mariadb
+      - DB_PORT=3306
+      - DB_NAME=${DB_NAME:-reg-system}
+      - DB_USER=${DB_USER:-reguser}
+      - DB_PASSWORD=${DB_PASSWORD:-regpassword}
+      - DISPLAY=${DISPLAY:-host.docker.internal:0}
+    networks:
+      - register-network
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix
+    restart: unless-stopped
+
+volumes:
+  mariadb_data:
+    driver: local
+
+networks:
+  register-network:
+    driver: bridge

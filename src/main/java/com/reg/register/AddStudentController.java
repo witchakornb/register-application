@@ -8,11 +8,15 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.stage.Stage;
+import org.mindrot.jbcrypt.BCrypt;
+
+import com.reg.register.dao.DepartmentDAO;
+import com.reg.register.dao.UserDAO;
+import com.reg.register.dao.impl.DepartmentDAOImpl;
+import com.reg.register.dao.impl.UserDAOImpl;
 
 import java.io.IOException;
-import java.sql.PreparedStatement;
 import java.sql.SQLException;
-import java.sql.Statement;
 
 public class AddStudentController {
     private User user;
@@ -22,8 +26,10 @@ public class AddStudentController {
     private String s_gender;
     private String s_role;
     private Stage stage = new Stage();
-    private ConnectDB connectDB = new ConnectDB();
-    private Statement statement = connectDB.getStm();
+    
+    private UserDAO userDAO = new UserDAOImpl();
+    private DepartmentDAO departmentDAO = new DepartmentDAOImpl();
+    
     @FXML
     private ComboBox<String> departmentsCombo = new ComboBox<>();
     @FXML
@@ -62,7 +68,7 @@ public class AddStudentController {
         Stage stage1 = (Stage) Back.getScene().getWindow();
         stage1.close();
     }
-    private ObservableList<String> department = connectDB.getDataDepartments();
+    private ObservableList<String> department = FXCollections.observableArrayList();
     private ObservableList<String> gender = FXCollections.observableArrayList();
     private ObservableList<String> role = FXCollections.observableArrayList();
 
@@ -72,7 +78,14 @@ public class AddStudentController {
         role.add("Admin");
         role.add("student");
         genderCombo.setItems(gender);
-        departmentsCombo.setItems(department);
+        
+        try {
+            department = departmentDAO.findAllNames();
+            departmentsCombo.setItems(department);
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        
         roleCombo.setItems(role);
     }
     public void setUser(User user){
@@ -94,24 +107,32 @@ public class AddStudentController {
         s_role = comboBox.getSelectionModel().getSelectedItem();
     }
     @FXML
-    protected void onButtonSubmit() throws SQLException {
+    protected void onButtonSubmit() {
         lable.setText("Add Student");
-        PreparedStatement statement1 = null;
         if ((!student_ID.getText().equals("")) && (!firstname.getText().equals("")) && (!lastname.getText().equals("")) && (!password.getText().equals("")) && (!address.getText().equals("")) && (s_gender != null) && (s_departments != null) && (s_role != null)){
             System.out.println("inFunction");
-            String sql = "INSERT INTO user (student_id, firstname, lastname, password, gender, address, phone, department, role) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
-            statement1 = connectDB.getConnection().prepareStatement(sql);
-            statement1.setString(1, student_ID.getText());
-            statement1.setString(2, firstname.getText());
-            statement1.setString(3, lastname.getText());
-            statement1.setString(4, password.getText());
-            statement1.setString(5, s_gender);
-            statement1.setString(6, address.getText());
-            statement1.setString(7, phone.getText());
-            statement1.setString(8, s_departments);
-            statement1.setString(9, s_role);
-            statement1.executeUpdate();
-            onButtonCancel();
+            
+            String hashedPassword = BCrypt.hashpw(password.getText(), BCrypt.gensalt());
+            User newUser = new User(
+                null,
+                student_ID.getText(),
+                firstname.getText(),
+                lastname.getText(),
+                hashedPassword,
+                s_gender,
+                address.getText(),
+                phone.getText(),
+                s_departments,
+                s_role
+            );
+
+            try {
+                userDAO.insert(newUser);
+                onButtonCancel();
+            } catch (SQLException e) {
+                e.printStackTrace();
+                lable.setText("Error: Could not add student to database.");
+            }
         }else {
             lable.setText("Error Please fill out all information.");
         }

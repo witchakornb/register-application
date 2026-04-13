@@ -13,13 +13,22 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.Stage;
 
+import com.reg.register.dao.EnrollDAO;
+import com.reg.register.dao.UserDAO;
+import com.reg.register.dao.impl.EnrollDAOImpl;
+import com.reg.register.dao.impl.UserDAOImpl;
+
 import java.io.IOException;
 import java.net.URL;
+import java.sql.SQLException;
 import java.util.ResourceBundle;
 
-public class ViewContronlloer implements Initializable {
+public class ViewController implements Initializable {
     private String C_ID;
-    private ConnectDB connectDB = new ConnectDB();
+    
+    private EnrollDAO enrollDAO = new EnrollDAOImpl();
+    private UserDAO userDAO = new UserDAOImpl();
+    
     private ObservableList<Enroll> enrolls;
     private ObservableList<User> users;
     private ObservableList<User> users01 = FXCollections.observableArrayList();
@@ -49,20 +58,24 @@ public class ViewContronlloer implements Initializable {
     public void setC_ID(String c_ID) {
         C_ID = c_ID;
         label.setText(c_ID);
-        enrolls = connectDB.getDataEnrolls();
-        users = connectDB.getDataUser();
-        for (var e:
-             enrolls) {
-            for (var x:
-                 users) {
-                if (c_ID.equals(e.getCourse_ID())){
-                    if (x.getStu_id().equals(e.getStudent_ID())){
-                        users01.add(x);
+        try {
+            enrolls = enrollDAO.findAll();
+            users = userDAO.findAll();
+            for (var e:
+                 enrolls) {
+                for (var x:
+                     users) {
+                    if (c_ID.equals(e.getCourse_ID())){
+                        if (x.getStu_id().equals(e.getStudent_ID())){
+                            users01.add(x);
+                        }
                     }
                 }
             }
+            table_course.setItems(users01);
+        } catch (SQLException e) {
+            e.printStackTrace();
         }
-        table_course.setItems(users01);
     }
 
     @FXML

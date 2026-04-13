@@ -13,9 +13,13 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 
+import com.reg.register.dao.CourseDAO;
+import com.reg.register.dao.FacultyDAO;
+import com.reg.register.dao.impl.CourseDAOImpl;
+import com.reg.register.dao.impl.FacultyDAOImpl;
+
 import java.io.IOException;
 import java.net.URL;
-import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.ResourceBundle;
 
@@ -23,7 +27,10 @@ public class AddCourseController implements Initializable {
     private Stage stage = new Stage();
     private FXMLLoader loader;
     private Scene scene;
-    ConnectDB connectDB = new ConnectDB();
+    
+    private CourseDAO courseDAO = new CourseDAOImpl();
+    private FacultyDAO facultyDAO = new FacultyDAOImpl();
+    
     private User admin;
     @FXML
     private TextField ID_course;
@@ -41,17 +48,19 @@ public class AddCourseController implements Initializable {
     private Label label;
     @FXML
     private ComboBox<String> stringComboBox = new ComboBox<>();
-    private ObservableList<String> list = connectDB.getFaculties();
+    private ObservableList<String> list = FXCollections.observableArrayList();
     public void setUser(User user) {
         this.admin = user;
     }
     private String belong01;
-    private ObservableList<String> department = connectDB.getDataDepartments();
-    private ObservableList<String> gender = FXCollections.observableArrayList();
-    private ObservableList<String> role = FXCollections.observableArrayList();
     @Override
     public void initialize(URL url, ResourceBundle resourceBundle) {
-        stringComboBox.setItems(list);
+        try {
+            list = facultyDAO.findAllNames();
+            stringComboBox.setItems(list);
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
     }
     @FXML
     protected void onBackButton() throws IOException {
@@ -66,18 +75,22 @@ public class AddCourseController implements Initializable {
         stage1.close();
     }
     @FXML
-    protected void onButtonSubmit() throws SQLException {
-        PreparedStatement statement1 = null;
-        if ((!ID_course.getText().equals("")) && (!thai_name.getText().equals("")) && (!eng_name.getText().equals("")) && belong01 != null){
-            String sql = "INSERT INTO course (ID_course, thai_name, eng_name, belong) VALUES (?, ?, ?, ?)";
-            statement1 = connectDB.getConnection().prepareStatement(sql);
-            statement1.setString(1, ID_course.getText());
-            statement1.setString(2, thai_name.getText());
-            statement1.setString(3, eng_name.getText());
-            statement1.setString(4, belong01);
-            statement1.executeUpdate();
-            onButtonCancel();
-        }else {
+    protected void onButtonSubmit() {
+        if (!ID_course.getText().isEmpty() && !thai_name.getText().isEmpty() && !eng_name.getText().isEmpty() && belong01 != null) {
+            Course newCourse = new Course(
+                ID_course.getText(),
+                thai_name.getText(),
+                eng_name.getText(),
+                belong01
+            );
+            try {
+                courseDAO.insert(newCourse);
+                onButtonCancel();
+            } catch (SQLException e) {
+                e.printStackTrace();
+                label.setText("Error: Could not add course to database.");
+            }
+        } else {
             label.setText("Error Please fill out all information.");
         }
     }
