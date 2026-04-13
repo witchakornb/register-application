@@ -11,7 +11,7 @@ COPY .mvn ./.mvn
 RUN chmod +x mvnw
 
 # Build the application
-RUN ./mvnw clean package -DskipTests
+RUN mvn clean package -DskipTests
 
 # Final image - runtime
 FROM eclipse-temurin:19-jdk

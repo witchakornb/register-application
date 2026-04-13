@@ -78,6 +78,7 @@ public class AddCourseController implements Initializable {
     protected void onButtonSubmit() {
         if (!ID_course.getText().isEmpty() && !thai_name.getText().isEmpty() && !eng_name.getText().isEmpty() && belong01 != null) {
             Course newCourse = new Course(
+                null,
                 ID_course.getText(),
                 thai_name.getText(),
                 eng_name.getText(),
